@@ -1,13 +1,16 @@
 server:
   port: 9094
   shutdown: graceful
-  netty:
-    connection-timeout: 3s
-    idle-timeout: 20s
+  tomcat:
+    connection-timeout: 2s
+    keep-alive-timeout: 20s
 
 spring:
-  reactor:
-    context-propagation: auto
+  main:
+    keep-alive: true
+  threads:
+    virtual:
+      enabled: true
   application:
     name: menu-aggregate-service
   lifecycle:
@@ -43,63 +46,91 @@ configserver:
 
 external:
   discovery-service-url: http://localhost:8761/eureka/
-  menu-service-url: "http://menu-service"
-  review-service-url: "http://review-service"
-  menu-item-path: "/v1/menu-items"
-  menu-reviews-path: "/v1/reviews/menu-item"
-  menu-ratings-path: "/v1/reviews/ratings"
-  default-timeout: 2s
   retry-backoff: 100ms
   retry-count: 5
   retry-jitter: 0.75
   zipkin-endpoint: http://localhost:9411/api/v2/spans
+  loki-url: http://localhost:3100/loki/api/v1/push
+  menu:
+    rest-client:
+      base-url: "http://menu-service"
+      read-timeout: 2s
+      connection-request-timeout: 5s
+      max-connections-per-route: 200
+      max-connections-total: 200
+      inactivity-validation-period: 2s
+    menu-item-path: "/v1/menu-items"
+  review:
+    rest-client:
+      base-url: "http://review-service"
+      read-timeout: 2s
+      connection-request-timeout: 5s
+      max-connections-per-route: 200
+      max-connections-total: 200
+      inactivity-validation-period: 2s
+    menu-reviews-path: "/v1/reviews/menu-item"
+    menu-ratings-path: "/v1/reviews/ratings"
 
 management:
   endpoints:
+    access:
+      default: unrestricted
     web:
       exposure:
         include: "*"
   tracing:
+    export:
+      enabled: true
+      zipkin:
+        endpoint: ${external.zipkin-endpoint}
     sampling:
       probability: 1.0
     propagation:
       type: b3
-    export:
-      zipkin:
-        endpoint: ${external.zipkin-endpoint}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        all: true
 
 resilience4j:
-  retry:
-    configs:
-      default:
-        max-attempts: ${external.retry-count}
-        wait-duration:
-          seconds: ${external.retry-backoff}
-        enable-exponential-backoff: true
-        exponential-backoff-multiplier: 2
-        enable-randomized-wait: true
-        randomized-wait-factor: ${external.retry-jitter}
-        retry-exceptions:
-          - ru.itlab.aggregateservice.exception.MenuAggregateException
-        ignore-exceptions:
-          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
-    instances:
-      menuBackend:
-        base-config: default
-      reviewBackend:
-        base-config: default
   circuitbreaker:
     configs:
       default:
         sliding-window-type: time_based
-        sliding-window-size: 30
+        sliding-window-size: 30 # секунды
         permitted-number-of-calls-in-half-open-state: 5
-        failure-rate-threshold: 60
+        failure-rate-threshold: 60 # проценты
         wait-duration-in-open-state:
-          seconds: 10s
+          seconds: 10
         slow-call-duration-threshold:
           seconds: 4s
+        # количество вызовов, по которым принимается решение открыть / закрыть circuitBreaker
+        # так как мы используем тип окна TIME_BASED, это количество вызовов должно произойти за
+        # указанное в параметре sliding-window-size время.
         minimum-number-of-calls: 15
+    instances:
+      # Определяем CircuitBreaker, который будет использоваться в MenuClient
+      menuBackend:
+        base-config: default
+      # Определяем CircuitBreaker, который будет использоваться в ReviewsClient
+      reviewBackend:
+        base-config: default
+
+  retry:
+    configs:
+      default:
+        max-attempts: ${external.retry-count} # Максимальное количество попыток выполнения операции
+        wait-duration: ${external.retry-backoff} # Продолжительность ожидания между попытками.
+        enable-exponential-backoff: true # Включаем экспоненциальное увеличения времени ожидания между попытками.
+        exponential-backoff-multiplier: 2 # Множитель экспоненциального увеличения времени ожидания.
+        enable-randomized-wait: true #  Включаем случайную задержку между попытками.
+        randomized-wait-factor: ${external.retry-jitter} # Это означает, что фактическое время ожидания будет варьироваться на retry-jitter% от исходного значения.
+        retry-exceptions: # Список исключений, при возникновении которых будут выполнены повторные попытки.
+          - ru.itlab.aggregateservice.exception.MenuAggregateException
+        ignore-exceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
     instances:
       menuBackend:
         base-config: default

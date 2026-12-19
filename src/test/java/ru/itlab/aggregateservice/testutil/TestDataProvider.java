@@ -6,7 +6,11 @@ import ru.itlab.aggregateservice.dto.aggregate.RatedMenuItem;
 import ru.itlab.aggregateservice.dto.menu.Ingredient;
 import ru.itlab.aggregateservice.dto.menu.IngredientCollection;
 import ru.itlab.aggregateservice.dto.menu.MenuItem;
-import ru.itlab.aggregateservice.dto.review.*;
+import ru.itlab.aggregateservice.dto.review.GetRatingsRequest;
+import ru.itlab.aggregateservice.dto.review.MenuRatingInfo;
+import ru.itlab.aggregateservice.dto.review.RatedReviewsList;
+import ru.itlab.aggregateservice.dto.review.RatingsList;
+import ru.itlab.aggregateservice.dto.review.Review;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,7 +19,7 @@ import java.util.Set;
 
 import static ru.itlab.aggregateservice.testutil.TestConstants.*;
 
-public class TestDateProvider {
+public class TestDataProvider {
 
     public static RatedReviewsList ratedReviewsList() {
         return RatedReviewsList.builder()

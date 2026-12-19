@@ -12,8 +12,11 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import ru.itlab.aggregateservice.dto.aggregate.MenuAggregate;
 import ru.itlab.aggregateservice.dto.aggregate.MenuAggregateList;
 import ru.itlab.aggregateservice.dto.aggregate.RatedMenuSort;
@@ -59,18 +62,18 @@ public class MenuAggregateController {
             )
     })
     @GetMapping("/{id}")
-    public Mono<MenuAggregate> getMenuAggregateInfo(@PathVariable("id")
-                                                    @Positive(message = "Идентификатор блюда не может быть <= 0.")
-                                                    Long menuId,
-                                                    @RequestParam(value = "sortBy", defaultValue = "date_asc")
-                                                    @NotBlank(message = "Параметр сортировки не может быть пустым.")
-                                                    String sortBy,
-                                                    @RequestParam(value = "from", defaultValue = "0")
-                                                    @PositiveOrZero(message = "Начало страницы пагинации не может быть < 0.")
-                                                    int from,
-                                                    @RequestParam(value = "size", defaultValue = "10")
-                                                    @Positive(message = "Размер страницы пагинации не может быть <= 0.")
-                                                    int size) {
+    public MenuAggregate getMenuAggregateInfo(@PathVariable("id")
+                                              @Positive(message = "Идентификатор блюда не может быть <= 0.")
+                                              Long menuId,
+                                              @RequestParam(value = "sortBy", defaultValue = "date_asc")
+                                              @NotBlank(message = "Параметр сортировки не может быть пустым.")
+                                              String sortBy,
+                                              @RequestParam(value = "from", defaultValue = "0")
+                                              @PositiveOrZero(message = "Начало страницы пагинации не может быть < 0.")
+                                              int from,
+                                              @RequestParam(value = "size", defaultValue = "10")
+                                              @Positive(message = "Размер страницы пагинации не может быть <= 0.")
+                                              int size) {
         log.info("Received request to GET info about menu item with ID={}. Sort: {}, from: {}, size: {}",
                 menuId, sortBy, from, size);
         return aggregateService.getMenuAggregateInfo(menuId, ReviewSort.fromString(sortBy), from, size);
@@ -91,12 +94,12 @@ public class MenuAggregateController {
             )
     })
     @GetMapping
-    public Mono<MenuAggregateList> getMenusWithRatings(@RequestParam("category")
-                                                       @NotBlank(message = "Категория не может быть пустой.")
-                                                       String category,
-                                                       @RequestParam(value = "sortBy", defaultValue = "rate_desc")
-                                                       @NotBlank(message = "Параметр сортировки не может быть пустым.")
-                                                       String sortBy) {
+    public MenuAggregateList getMenusWithRatings(@RequestParam("category")
+                                                 @NotBlank(message = "Категория не может быть пустой.")
+                                                 String category,
+                                                 @RequestParam(value = "sortBy", defaultValue = "rate_desc")
+                                                 @NotBlank(message = "Параметр сортировки не может быть пустым.")
+                                                 String sortBy) {
         log.info("Received request to GET info about menu items for category: {}", category);
         return aggregateService.getMenusWithRatings(Category.fromString(category), RatedMenuSort.fromString(sortBy));
     }

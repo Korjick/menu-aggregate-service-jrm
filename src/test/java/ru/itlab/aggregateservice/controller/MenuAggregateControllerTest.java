@@ -2,10 +2,9 @@ package ru.itlab.aggregateservice.controller;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import ru.itlab.aggregateservice.BaseTest;
 import ru.itlab.aggregateservice.dto.aggregate.MenuAggregate;
 import ru.itlab.aggregateservice.dto.aggregate.MenuAggregateList;
@@ -16,20 +15,21 @@ import java.util.Comparator;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static ru.itlab.aggregateservice.testutil.TestConstants.BASE_URL;
 import static ru.itlab.aggregateservice.testutil.TestConstants.MENU_ONE_ID;
-import static ru.itlab.aggregateservice.testutil.TestDateProvider.*;
+import static ru.itlab.aggregateservice.testutil.TestDataProvider.expectedMenuAggregate;
+import static ru.itlab.aggregateservice.testutil.TestDataProvider.expectedMenuAggregateList;
+import static ru.itlab.aggregateservice.testutil.TestDataProvider.expectedMenuAggregateWithFallback;
 
-@AutoConfigureWebTestClient(timeout = "20000")
 class MenuAggregateControllerTest extends BaseTest {
 
     @Autowired
-    private WebTestClient webTestClient;
+    private RestTestClient restTestClient;
 
     @Test
     void getMenuAggregateInfo_returnsCorrectResponse() {
         stubForCorrectMenuItemResponse();
         stubForCorrectRatedReviewsList();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "/" + MENU_ONE_ID)
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -45,7 +45,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForMenuItemNotFound();
         stubForCorrectRatedReviewsList();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "/1000")
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -57,7 +57,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForRatedReviewsList500Error();
         stubForCorrectMenuItemResponse();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "/" + MENU_ONE_ID)
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -73,7 +73,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForMenuItem500Error();
         stubForCorrectRatedReviewsList();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "/" + MENU_ONE_ID)
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -87,7 +87,7 @@ class MenuAggregateControllerTest extends BaseTest {
 
         var expected = expectedMenuAggregateList(Comparator.comparing(RatedMenuItem::getCreatedAt).reversed());
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "?category=DRINKS&sortBy=DATE_DESC")
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -103,7 +103,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForEmptyMenuRatingsResponse();
         stubForEmptyMenuListResponse();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "?category=DRINKS&sortBy=DATE_DESC")
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -119,7 +119,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForMenuItemList500Error();
         stubForCorrectMenuRatingsResponse();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "?category=DRINKS&sortBy=DATE_DESC")
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -131,7 +131,7 @@ class MenuAggregateControllerTest extends BaseTest {
         stubForMenuRatings500Error();
         stubForCorrectMenuListResponse();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri(BASE_URL + "?category=DRINKS&sortBy=DATE_DESC")
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()

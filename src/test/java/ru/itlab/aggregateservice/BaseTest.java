@@ -15,7 +15,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.util.ResourceUtils;
-import ru.itlab.aggregateservice.config.props.ExternalServiceProps;
+import ru.itlab.aggregateservice.config.props.MenuClientProperties;
+import ru.itlab.aggregateservice.config.props.ReviewsClientProperties;
 import ru.itlab.aggregateservice.dto.aggregate.RatedMenuSort;
 
 import java.nio.charset.StandardCharsets;
@@ -23,14 +24,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Function;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.notFound;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
+import static com.github.tomakehurst.wiremock.client.WireMock.serviceUnavailable;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static ru.itlab.aggregateservice.dto.menu.Category.DRINKS;
 import static ru.itlab.aggregateservice.testutil.TestConstants.MENU_ONE_ID;
 
 @ActiveProfiles("test")
-@Import(TestWebClientConfig.class)
-@SpringBootTest
+@Import(TestRestClientConfig.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class BaseTest {
 
     private static final int DELAY = 1500;
@@ -41,20 +46,25 @@ public abstract class BaseTest {
     private static final String SUCCESS_STEP = "Success step";
 
     @Autowired
-    private ExternalServiceProps props;
+    private MenuClientProperties menuClientProperties;
+    @Autowired
+    private ReviewsClientProperties reviewsClientProperties;
     @Autowired
     protected CircuitBreakerRegistry circuitBreakerRegistry;
 
     @RegisterExtension
-    protected static WireMockExtension wiremock = WireMockExtension.newInstance().options(wireMockConfig().port(PORT)).build();
+    protected static WireMockExtension wiremock = WireMockExtension
+            .newInstance()
+            .options(wireMockConfig().port(PORT)).build();
 
     @DynamicPropertySource
     static void applyProperties(DynamicPropertyRegistry registry) {
-        registry.add("external.menu-service-url", () -> "http://localhost:" + PORT);
-        registry.add("external.review-service-url", () -> "http://localhost:" + PORT);
+        registry.add("external.menu.rest-client.base-url", () -> "http://localhost:" + PORT);
+        registry.add("external.review.rest-client.base-url", () -> "http://localhost:" + PORT);
+        registry.add("external.menu.rest-client.read-timeout", () -> "1s");
+        registry.add("external.review.rest-client.read-timeout", () -> "1s");
         registry.add("external.retry-backoff", () -> "50ms");
         registry.add("external.retry-count", () -> "3");
-        registry.add("external.default-timeout", () -> "1s");
         registry.add("resilience4j.circuitbreaker.configs.default.minimum-number-of-calls", () -> "6");
         registry.add("eureka.client.enabled", () -> "false");
         registry.add("spring.cloud.loadbalancer.enabled", () -> "false");
@@ -158,19 +168,19 @@ public abstract class BaseTest {
     }
 
     protected String getMenuListUrl() {
-        return props.menuItemPath() + "?category=" + DRINKS + "&sort=" + RatedMenuSort.DATE_DESC;
+        return menuClientProperties.getMenuItemPath() + "?category=" + DRINKS + "&sort=" + RatedMenuSort.DATE_DESC;
     }
 
     protected String getReviewsOfMenuOneUrl() {
-        return props.menuReviewsPath() + "/" + MENU_ONE_ID + "?from=0&size=10&sortBy=DATE_ASC";
+        return reviewsClientProperties.getMenuReviewsPath() + "/" + MENU_ONE_ID + "?from=0&size=10&sortBy=DATE_ASC";
     }
 
     protected String getMenuItemUrl() {
-        return props.menuItemPath() + "/" + MENU_ONE_ID;
+        return menuClientProperties.getMenuItemPath() + "/" + MENU_ONE_ID;
     }
 
     protected String getMenuRatingsUrl() {
-        return props.menuRatingsPath();
+        return reviewsClientProperties.getMenuRatingsPath();
     }
 
     private void stubForRetriesAndSuccess(String url, String filePath, Function<String, MappingBuilder> function) {
